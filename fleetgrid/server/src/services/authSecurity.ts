@@ -158,7 +158,71 @@ async function sendWithGmailSmtp(message: MailMessage): Promise<void> {
   }
 }
 
+function gmailAppsScriptConfigured(): boolean {
+  return Boolean(process.env.GMAIL_APPS_SCRIPT_URL?.trim() && process.env.GMAIL_APPS_SCRIPT_SECRET?.trim());
+}
+
+async function sendWithGmailAppsScript(message: MailMessage): Promise<void> {
+  const endpoint = process.env.GMAIL_APPS_SCRIPT_URL?.trim();
+  const secret = process.env.GMAIL_APPS_SCRIPT_SECRET?.trim();
+  if (!endpoint || !secret) {
+    throw new ApiError(503, 'EMAIL_PROVIDER_NOT_CONFIGURED', 'Configure the FleetGrid Gmail Apps Script endpoint and shared secret.');
+  }
+
+  let parsedEndpoint: URL;
+  try {
+    parsedEndpoint = new URL(endpoint);
+  } catch {
+    throw new ApiError(503, 'EMAIL_CONFIGURATION_INVALID', 'GMAIL_APPS_SCRIPT_URL must be a valid HTTPS URL.');
+  }
+  if (parsedEndpoint.protocol !== 'https:' || parsedEndpoint.hostname !== 'script.google.com') {
+    throw new ApiError(503, 'EMAIL_CONFIGURATION_INVALID', 'GMAIL_APPS_SCRIPT_URL must be the HTTPS deployment URL from Google Apps Script.');
+  }
+
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        secret,
+        to: message.to,
+        subject: message.subject,
+        text: message.text,
+      }),
+      signal: AbortSignal.timeout(25000),
+      redirect: 'follow',
+    });
+    const responseText = await response.text();
+    let result: { ok?: boolean; error?: string } = {};
+    try {
+      result = JSON.parse(responseText) as { ok?: boolean; error?: string };
+    } catch {
+      // Google Apps Script may return an HTML error page; do not log its contents.
+    }
+    if (!response.ok || result.ok !== true) {
+      console.error('[FleetGrid email] Apps Script delivery rejected:', JSON.stringify({
+        httpStatus: response.status,
+        providerError: typeof result.error === 'string' ? result.error.slice(0, 120) : null,
+      }));
+      throw new Error('Apps Script email delivery was not confirmed');
+    }
+  } catch (error) {
+    const detail = error as { name?: unknown; message?: unknown; cause?: { code?: unknown } };
+    console.error('[FleetGrid email] Apps Script delivery failure:', JSON.stringify({
+      type: error instanceof Error ? error.name : typeof error,
+      code: typeof detail?.cause?.code === 'string' ? detail.cause.code : null,
+      message: error instanceof Error ? error.message.slice(0, 160) : null,
+    }));
+    throw new ApiError(502, 'EMAIL_DELIVERY_FAILED', 'FleetGrid could not send the email through its Gmail delivery service. Check the Apps Script deployment and Render email settings.');
+  }
+}
+
 async function sendEmail(message: MailMessage): Promise<void> {
+  // Apps Script uses HTTPS (port 443), which is compatible with Render Free.
+  if (gmailAppsScriptConfigured()) {
+    await sendWithGmailAppsScript(message);
+    return;
+  }
   if (smtpConfigured()) {
     await sendWithGmailSmtp(message);
     return;
@@ -210,9 +274,10 @@ export function readSessionCookie(cookieHeader?: string): string | null {
 
 export function assertEmailProviderConfigured(): void {
   const hasSmtp = smtpConfigured();
+  const hasAppsScript = gmailAppsScriptConfigured();
   const hasResend = Boolean(process.env.RESEND_API_KEY?.trim() && process.env.EMAIL_FROM?.trim());
-  if ((!hasSmtp && !hasResend) || !process.env.APP_BASE_URL?.trim()) {
-    throw new ApiError(503, 'EMAIL_PROVIDER_NOT_CONFIGURED', 'Set SMTP_USER and SMTP_PASS for Gmail SMTP, or configure a verified email provider, plus APP_BASE_URL.');
+  if ((!hasAppsScript && !hasSmtp && !hasResend) || !process.env.APP_BASE_URL?.trim()) {
+    throw new ApiError(503, 'EMAIL_PROVIDER_NOT_CONFIGURED', 'Configure the FleetGrid Gmail Apps Script endpoint, Gmail SMTP, or a verified email provider, plus APP_BASE_URL.');
   }
 }
 
