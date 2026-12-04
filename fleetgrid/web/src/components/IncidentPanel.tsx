@@ -222,6 +222,29 @@ export function IncidentPanel({ incidents, shipments, trucks, plans, operatorId,
           </div>
         )}
 
+        {primary && affected.length === 0 && (
+          <div className="mt-3 rounded-lg border border-warn/35 bg-warn/[0.06] p-3">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-warn">Roadside repair workflow — no cargo assigned</div>
+            <p className="mt-1 text-xs leading-relaxed text-ink-300">
+              Truck {anchor.truckId} has no active shipment linked to this SOS. Cargo recovery analysis is therefore not applicable. Arrange a nearby mechanic or garage inspection instead.
+            </p>
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`commercial vehicle repair garage near ${anchor.location}`)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-flex rounded-md border border-warn/40 px-3 py-2 text-xs font-semibold text-warn hover:bg-warn/10"
+            >
+              Find nearby repair garages
+            </a>
+            <p className="mt-2 text-[10px] leading-relaxed text-ink-400">
+              After a mechanic or authorized operator physically confirms the vehicle is safe, use the button below to close this incident and return the truck to service.
+            </p>
+            <button type="button" className="btn-primary mt-2 w-full" onClick={confirmRepair} disabled={busy}>
+              {busy ? 'Resolving incident…' : 'Confirm repair & resolve incident'}
+            </button>
+          </div>
+        )}
+
         <div className="mt-3 flex items-center gap-2 text-[10px] text-ink-500">
           <span>Truck state</span>
           <StatusPill status={truck?.status ?? 'UNKNOWN'} tone="danger" />
@@ -229,7 +252,7 @@ export function IncidentPanel({ incidents, shipments, trucks, plans, operatorId,
           <span className="tabular">{formatT(truck?.availableT ?? 0)} still free on {anchor.truckId}</span>
         </div>
 
-        {primary && !planForIncident && (
+        {primary && affected.length > 0 && !planForIncident && (
           <button type="button" className="btn-primary mt-3.5 w-full" onClick={analyze} disabled={busy}>
             {busy ? 'Analyzing…' : 'Analyze Recovery'}
           </button>
