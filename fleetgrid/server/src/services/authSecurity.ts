@@ -142,7 +142,16 @@ async function sendWithGmailSmtp(message: MailMessage): Promise<void> {
     socket.write('QUIT\r\n');
   } catch (error) {
     // Log the SMTP server's response for diagnosis; never log credentials or message contents.
-    console.error('[FleetGrid email] Gmail SMTP failure:', error instanceof Error ? error.message : 'Unknown SMTP error');
+    const smtpError = error as { name?: unknown; message?: unknown; code?: unknown; errno?: unknown; syscall?: unknown; responseCode?: unknown; response?: unknown };
+    console.error('[FleetGrid email] Gmail SMTP failure:', JSON.stringify({
+      type: error instanceof Error ? error.name : typeof error,
+      message: typeof smtpError?.message === 'string' ? smtpError.message : null,
+      code: typeof smtpError?.code === 'string' || typeof smtpError?.code === 'number' ? smtpError.code : null,
+      errno: typeof smtpError?.errno === 'string' || typeof smtpError?.errno === 'number' ? smtpError.errno : null,
+      syscall: typeof smtpError?.syscall === 'string' ? smtpError.syscall : null,
+      responseCode: typeof smtpError?.responseCode === 'number' ? smtpError.responseCode : null,
+      response: typeof smtpError?.response === 'string' ? smtpError.response.slice(0, 500) : null,
+    }));
     throw new ApiError(502, 'EMAIL_DELIVERY_FAILED', 'Gmail could not send this email. Check the Gmail app password and SMTP settings in Render.');
   } finally {
     socket.end();
