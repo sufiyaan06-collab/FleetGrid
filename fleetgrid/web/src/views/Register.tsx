@@ -271,20 +271,22 @@ export function Register() {
                   />
                 </div>
                 <div>
-                  <label className={labelCls} htmlFor="reg-origin">From</label>
+                  <label className={labelCls} htmlFor="reg-origin">From (India)</label>
                   <input
                     id="reg-origin"
                     className={inputCls}
+                    placeholder="e.g. Mumbai, Bengaluru, Delhi"
                     value={form.origin}
                     onChange={(e) => set('origin', e.target.value)}
                     required={form.withTruck}
                   />
                 </div>
                 <div>
-                  <label className={labelCls} htmlFor="reg-dest">To</label>
+                  <label className={labelCls} htmlFor="reg-dest">To (India)</label>
                   <input
                     id="reg-dest"
                     className={inputCls}
+                    placeholder="e.g. Chennai, Pune, Kolkata"
                     value={form.destination}
                     onChange={(e) => set('destination', e.target.value)}
                     required={form.withTruck}
