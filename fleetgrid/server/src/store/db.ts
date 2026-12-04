@@ -118,6 +118,31 @@ function build(dataDir: string): Db {
         db.events.get(),
         db.notifications.get(),
       ]);
+      // Production dashboards must never present seeded/unverified identities as live fleet.
+      // A truck is operationally visible only when its assigned driver has a verified account.
+      if (isProductionEnvironment()) {
+        const verifiedDriverIds = new Set(
+          (await db.authAccounts.get())
+            .filter((account) => Boolean(account.emailVerifiedAt))
+            .map((account) => account.id),
+        );
+        const verifiedDrivers = drivers.filter(
+          (driver) => verifiedDriverIds.has(driver.userId) &&
+            users.some((user) => user.id === driver.userId && user.role === 'DRIVER'),
+        );
+        const visibleTruckIds = new Set(
+          verifiedDrivers
+            .filter((driver) => Boolean(driver.assignedTruckId))
+            .map((driver) => driver.assignedTruckId as string),
+        );
+        drivers.splice(0, drivers.length, ...verifiedDrivers);
+        trucks.splice(0, trucks.length, ...trucks.filter(
+          (truck) => visibleTruckIds.has(truck.id) && truck.status !== 'DELIVERED',
+        ));
+        const visibleIds = new Set(trucks.map((truck) => truck.id));
+        capacityOffers.splice(0, capacityOffers.length, ...capacityOffers.filter((offer) => visibleIds.has(offer.truckId)));
+      }
+
       return {
         generatedAt: new Date().toISOString(),
         organizations,
