@@ -83,7 +83,7 @@ incidentsRouter.post(
           id: newId('ntf'),
           recipientId: member.id,
           type: 'SHIPMENT_AT_RISK',
-          message: `Shipment ${shipment.id} is at risk after a vehicle incident near ${result.incident.location}. FleetGrid is coordinating assistance and recovery options.`,
+          message: `Shipment ${shipment.id} may be delayed after a vehicle incident near ${result.incident.location}. Delivery timing is under review; a revised ETA will be shared after the vehicle inspection or recovery assessment.`,
           status: 'PENDING',
           createdAt: new Date().toISOString(),
         });
@@ -104,6 +104,55 @@ incidentsRouter.post(
         console.error('[fleetgrid] emergency recovery analysis could not be prepared:', recoveryError);
       }
     }
+    // If no verified replacement vehicle can cover the affected load (or there is
+    // no shipment attached yet), provide a real map search for roadside repair.
+    // FleetGrid does not claim to dispatch or book a mechanic automatically.
+    const requiresMechanic = ['TRUCK_BREAKDOWN', 'ACCIDENT'].includes(body.type) &&
+      (result.affectedShipments.length === 0 || !recovery?.plan.selectedTruckId);
+    let roadsideAssistance: {
+      required: boolean;
+      status: 'MECHANIC_SEARCH_REQUIRED' | 'REPLACEMENT_VEHICLE_AVAILABLE';
+      mapsUrl: string | null;
+      message: string;
+    } = {
+      required: false,
+      status: 'REPLACEMENT_VEHICLE_AVAILABLE',
+      mapsUrl: null,
+      message: 'A compatible replacement vehicle has been identified. Control Tower approval is still required.',
+    };
+    if (requiresMechanic) {
+      const gps = result.incident.location.match(/^GPS\s+(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/i);
+      const mapsQuery = gps
+        ? `vehicle repair garage near ${gps[1]},${gps[2]}`
+        : `vehicle repair garage near ${result.incident.location}`;
+      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`;
+      roadsideAssistance = {
+        required: true,
+        status: 'MECHANIC_SEARCH_REQUIRED',
+        mapsUrl,
+        message: 'No verified replacement vehicle is available for this incident. Find a nearby repair garage and ask the Control Tower to coordinate assistance.',
+      };
+      const assignedDriver = result.truck.driverId
+        ? await db.drivers.findById(result.truck.driverId)
+        : undefined;
+      if (assignedDriver) {
+        const notice = await db.notifications.create({
+          id: newId('ntf'),
+          recipientId: assignedDriver.userId,
+          type: 'ROADSIDE_ASSISTANCE_REQUIRED',
+          message: `No verified replacement vehicle is available. Find a nearby repair garage for your vehicle: ${mapsUrl}. Control Tower has been alerted; contact operations before accepting any repair quote.`,
+          status: 'PENDING',
+          createdAt: nowIso(),
+        });
+        hub.broadcast('notification.created', notice);
+      }
+      const updatedIncident = await db.incidents.update(result.incident.id, {
+        structuredSummary: `${result.incident.structuredSummary ?? ''} Roadside assistance required. Nearby repair search: ${mapsUrl}`.trim(),
+        updatedAt: nowIso(),
+      });
+      if (updatedIncident) hub.broadcast('incident.updated', updatedIncident);
+    }
+
     res.status(201).json({
       ok: true,
       incident: result.incident,
@@ -112,6 +161,7 @@ incidentsRouter.post(
       recoveryPlan: recovery?.plan ?? null,
       recoveryOptions: recovery?.options ?? [],
       recoveryError,
+      roadsideAssistance,
     });
   }),
 );
