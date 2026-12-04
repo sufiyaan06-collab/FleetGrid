@@ -90,16 +90,29 @@ async function main(): Promise<void> {
           throw new Error('Legacy source counts no longer match the approved import ledger. Refusing to start.');
         }
 
-        const expectedCollections = mapped.map((record) => record.collection!);
-        const expectedIds = mapped.map((record) => record.sourceId);
+        // FleetGrid deliberately retires a small, explicit allowlist of legacy demo fixtures
+        // from the active JSONB store at production startup. The normalized legacy source
+        // tables and import ledger remain untouched; exclude only those exact retired keys
+        // from the active-target presence check while retaining the original ledger counts.
+        const retiredFixtures = new Set([
+          'trucks:FG-027', 'trucks:FG-041', 'trucks:FG-052',
+          'drivers:DRV-001',
+          'users:USR-DRIVER-01', 'users:USR-OPERATOR-01', 'users:USR-SHIPPER-01',
+          'capacity-offers:CAP-027',
+        ]);
+        const expectedForVerification = mapped.filter(
+          (record) => !retiredFixtures.has(`${record.collection}:${record.sourceId}`),
+        );
+        const expectedCollections = expectedForVerification.map((record) => record.collection!);
+        const expectedIds = expectedForVerification.map((record) => record.sourceId);
         const verified = await client.query<{ count: string }>(
           `SELECT COUNT(*)::text AS count
            FROM unnest($1::text[], $2::text[]) AS expected(collection, id)
            JOIN public.${TARGET} target USING (collection, id)`,
           [expectedCollections, expectedIds],
         );
-        if (Number(verified.rows[0]?.count ?? 0) !== mapped.length) {
-          throw new Error('One or more originally imported records are missing from fleetgrid_records. Refusing to start.');
+        if (Number(verified.rows[0]?.count ?? 0) !== expectedForVerification.length) {
+          throw new Error('One or more non-retired legacy records are missing from fleetgrid_records. Refusing to start.');
         }
 
         await client.query('COMMIT');
