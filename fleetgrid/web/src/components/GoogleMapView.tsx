@@ -103,9 +103,9 @@ export function GoogleMapView({
     tileLayerRef.current = tileLayer;
   }, [activeLayer, mapInitialized]);
 
-  // Render or toggle Detour / Reroute Corridor Polyline
-  const hasIncidentTruck = trucks.some((t) => t.status === 'INCIDENT');
-  const shouldShowDetour = showRerouteDetour || hasIncidentTruck;
+  // Draw a detour only when an explicit, verified reroute is supplied by the caller.
+  // An SOS status alone must never imply that a detour has been planned or activated.
+  const shouldShowDetour = showRerouteDetour;
 
   useEffect(() => {
     if (!leafletMapRef.current) return;
