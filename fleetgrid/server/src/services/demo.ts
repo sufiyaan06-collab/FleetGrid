@@ -45,6 +45,13 @@ async function removeLegacyProductionFixtures(): Promise<void> {
   const userIds = new Set(['USR-DRIVER-01', 'USR-OPERATOR-01', 'USR-SHIPPER-01']);
   const driverIds = new Set(['DRV-001']);
   const shipmentIds = new Set(['SHP-1001', 'SHP-1002', 'SHP-1003', 'SHP-1004']);
+  // This exact record was marked DELIVERED only 20 seconds after creation during the 4 Dec test.
+  // Remove that test shipment, but preserve the real, verified driver and registered truck.
+  const falseDelivery = (await db.shipments.find((item) =>
+    item.id === 'SHP-1005' && item.truckId === 'FG-53' && item.status === 'DELIVERED' &&
+    item.createdAt === '2026-12-04T15:49:34.561Z',
+  ))[0];
+  if (falseDelivery) shipmentIds.add(falseDelivery.id);
 
   const incidents = await db.incidents.find((item) => truckIds.has(item.truckId));
   const incidentIds = new Set(incidents.map((item) => item.id));
@@ -70,6 +77,13 @@ async function removeLegacyProductionFixtures(): Promise<void> {
   for (const id of shipmentIds) await db.shipments.delete(id);
   for (const id of driverIds) await db.drivers.delete(id);
   for (const id of truckIds) await db.trucks.delete(id);
+  if (falseDelivery) {
+    await db.shipments.delete(falseDelivery.id);
+    await db.trucks.update('FG-53', {
+      status: 'AVAILABLE', lat: null, lng: null, speedKmph: null, heading: null,
+      locationStatus: 'NOT_SHARED', lastLocationUpdate: null,
+    });
+  }
   for (const id of userIds) await db.users.delete(id);
 }
 
