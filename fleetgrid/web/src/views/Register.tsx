@@ -27,8 +27,8 @@ const EMPTY: FormState = {
   organizationName: '',
   registrationNo: '',
   capacityT: '5',
-  origin: 'Bengaluru',
-  destination: 'Chennai',
+  origin: '',
+  destination: '',
   withTruck: true,
 };
 
@@ -37,7 +37,7 @@ const KINDS: Array<{ id: Kind; label: string; kicker: string; blurb: string; cre
     id: 'BUSINESS',
     label: 'Business / Shipper',
     kicker: 'I have cargo to move',
-    blurb: 'Find spare capacity on the corridor, book a truck, and track your shipment.',
+    blurb: 'Find spare capacity across India, book a truck, and track your shipment.',
     creates: 'Creates a shipper organisation and your account.',
   },
   {
