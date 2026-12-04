@@ -921,8 +921,8 @@ export function Driver() {
       {/* EMERGENCY SOS TRIGGER MODAL                              */}
       {/* ======================================================== */}
       {sosModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md overflow-hidden rounded-xl border-2 border-danger bg-base-900 shadow-incident">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-y-contain bg-black/80 p-4 backdrop-blur-sm">
+          <div className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md touch-pan-y overflow-y-auto overscroll-contain rounded-xl border-2 border-danger bg-base-900 shadow-incident">
             <div className="bg-danger px-5 py-4 text-base-950">
               <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest">
                 <span>🚨</span>
