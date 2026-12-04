@@ -298,6 +298,8 @@ export function GoogleMapView({
     leafletMapRef.current.setView([22.5, 79.0], 5, { animate: true });
   };
 
+  const hasIncidentTruck = trucks.some((truck) => truck.status === 'INCIDENT');
+
   const focusIncidentTruck = () => {
     const inc = trucks.find((t) => t.status === 'INCIDENT');
     if (inc && inc.lat != null && inc.lng != null && leafletMapRef.current) {
