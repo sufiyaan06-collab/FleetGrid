@@ -51,11 +51,11 @@ export function GoogleMapView({
   useEffect(() => {
     if (!mapContainerRef.current || leafletMapRef.current) return;
 
-    // Centered along Bengaluru - Chennai freight corridor
+    // Start with a nationwide India view; real GPS truck markers can be anywhere in the country.
     const map = L.map(mapContainerRef.current, {
-      center: [12.8600, 78.8500],
-      zoom: 8,
-      minZoom: 6,
+      center: [22.5, 79.0],
+      zoom: 5,
+      minZoom: 4,
       maxZoom: 18,
       zoomControl: false,
     });
@@ -329,7 +329,7 @@ export function GoogleMapView({
 
   const fitCorridor = () => {
     if (!leafletMapRef.current) return;
-    leafletMapRef.current.setView([12.8600, 78.8500], 8, { animate: true });
+    leafletMapRef.current.setView([22.5, 79.0], 5, { animate: true });
   };
 
   const focusIncidentTruck = () => {
@@ -387,7 +387,7 @@ export function GoogleMapView({
           </button>
         </div>
 
-        {/* Corridor Reset Button */}
+        {/* Nationwide map reset */}
         <button
           type="button"
           onClick={fitCorridor}
