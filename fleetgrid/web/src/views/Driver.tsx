@@ -255,7 +255,7 @@ export function Driver() {
     setBusy(true);
     setError(null);
     try {
-      const response = await api.createIncident({
+      await api.createIncident({
         truckId: truck.id,
         type: incidentType,
         location,
