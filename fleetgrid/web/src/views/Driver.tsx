@@ -78,6 +78,7 @@ export function Driver() {
   const [error, setError] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
   const [sosModalOpen, setSosModalOpen] = useState(false);
+  const [sosResponse, setSosResponse] = useState<{ required: boolean; status: 'MECHANIC_SEARCH_REQUIRED' | 'REPLACEMENT_VEHICLE_AVAILABLE'; mapsUrl: string | null; message: string } | null>(null);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [selectedSosReason, setSelectedSosReason] = useState(EMERGENCY_REASONS[0]?.id ?? 'engine_fire');
   const [emergencyDetails, setEmergencyDetails] = useState('');
@@ -254,7 +255,7 @@ export function Driver() {
     setBusy(true);
     setError(null);
     try {
-      await api.createIncident({
+      const response = await api.createIncident({
         truckId: truck.id,
         type: incidentType,
         location,
@@ -309,6 +310,7 @@ export function Driver() {
         description: `🚨 CRITICAL EMERGENCY SOS: Driver ${activeDriver?.name ?? 'Driver'} triggered panic beacon. ${reasonText}. ${emergencyDetails.trim() ? `Driver details: ${emergencyDetails.trim()}. ` : ''}Vehicle stopped on route. Control Tower response requested.`,
         ...(driverId ? { actorId: driverId } : {}),
       });
+      setSosResponse(response.roadsideAssistance ?? null);
       setSosModalOpen(false);
       setEmergencyDetails('');
       await refresh();
@@ -324,6 +326,18 @@ export function Driver() {
       <AppHeader />
 
       <main className="mx-auto max-w-4xl px-4 py-4">
+        {sosResponse && (
+          <section className="mb-4 rounded-lg border border-warn/40 bg-warn/[0.07] p-4" role="status">
+            <div className="text-xs font-bold uppercase tracking-wider text-warn">SOS received by FleetGrid</div>
+            <p className="mt-1 text-sm text-ink-100">{sosResponse.message}</p>
+            {sosResponse.mapsUrl && (
+              <a href={sosResponse.mapsUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex rounded-md bg-warn px-3 py-2 text-xs font-bold text-base-950 hover:opacity-90">
+                Find nearby repair garages
+              </a>
+            )}
+            <button type="button" onClick={() => setSosResponse(null)} className="ml-3 text-xs text-ink-400 underline">Dismiss</button>
+          </section>
+        )}
         {/* Top Control Bar: View Tabs & Driver Switcher */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-base-600 bg-base-900/90 p-3 shadow-lg backdrop-blur-md">
           {/* Tab Selector */}
