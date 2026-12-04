@@ -109,7 +109,7 @@ async function sendWithGmailSmtp(message: MailMessage): Promise<void> {
   const command = async (value: string, expected: number) => {
     socket.write(value + '\r\n');
     const response = await readResponse();
-    if (!response.startsWith(String(expected))) throw new Error('SMTP command rejected');
+    if (!response.startsWith(String(expected))) throw new Error(`SMTP command rejected: ${response}`);
   };
 
   try {
@@ -140,7 +140,9 @@ async function sendWithGmailSmtp(message: MailMessage): Promise<void> {
     socket.write(body + '\r\n.\r\n');
     if (!(await readResponse()).startsWith('250')) throw new Error('SMTP message rejected');
     socket.write('QUIT\r\n');
-  } catch {
+  } catch (error) {
+    // Log the SMTP server's response for diagnosis; never log credentials or message contents.
+    console.error('[FleetGrid email] Gmail SMTP failure:', error instanceof Error ? error.message : 'Unknown SMTP error');
     throw new ApiError(502, 'EMAIL_DELIVERY_FAILED', 'Gmail could not send this email. Check the Gmail app password and SMTP settings in Render.');
   } finally {
     socket.end();
