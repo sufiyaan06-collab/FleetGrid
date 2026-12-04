@@ -263,7 +263,7 @@ export const api = {
     severity?: Incident['severity'];
     actorId?: string;
   }) =>
-    post<{ ok: true; incident: Incident; truck: Truck; affectedShipments: Shipment[] }>('/incidents', input),
+    post<{ ok: true; incident: Incident; truck: Truck; affectedShipments: Shipment[]; roadsideAssistance?: { required: boolean; status: 'MECHANIC_SEARCH_REQUIRED' | 'REPLACEMENT_VEHICLE_AVAILABLE'; mapsUrl: string | null; message: string } }>('/incidents', input),
   incidents: () => request<{ incidents: Incident[] }>('/incidents'),
   incident: (id: string) => request<{ incident: Incident }>(`/incidents/${id}`),
   confirmVehicleRepair: (incidentId: string) =>
