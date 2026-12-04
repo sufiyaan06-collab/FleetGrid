@@ -302,7 +302,7 @@ export function Driver() {
     const reasonText = chosen ? `${chosen.label} - ${chosen.desc}` : 'Mechanical Breakdown';
 
     try {
-      await api.createIncident({
+      const response = await api.createIncident({
         truckId: truck.id,
         type: chosen?.id === 'accident' ? 'ACCIDENT' : chosen?.id === 'cargo' ? 'CARGO_DAMAGE' : chosen?.id === 'hijack_hazard' ? 'ROUTE_BLOCKED' : chosen?.id === 'medical' || chosen?.id === 'other' ? 'OTHER' : 'TRUCK_BREAKDOWN',
         location: loc,
