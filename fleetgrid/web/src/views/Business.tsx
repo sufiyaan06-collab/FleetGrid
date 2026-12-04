@@ -14,21 +14,14 @@ import type { CapacityMatch, CapacityOptions, Shipment, ShipmentEvent, SplitLeg 
 type Step = 'SEARCH' | 'SELECTED' | 'CONFIRMED';
 
 /**
- * Stops on the corridor, in travel order. A shipper can drop at any of them, so
- * "Bengaluru → Hosur" is a first-class request rather than a half-broken version
- * of the full run. A truck that is passing through counts as a match.
- */
-const CORRIDOR_STOPS = ['Bengaluru', 'Krishnagiri', 'Hosur', 'Nellore', 'Chennai'] as const;
-
-/**
  * BUSINESS — shipper console.
  * Find compatible spare capacity, reserve it, and watch the shipment move.
  */
 export function Business() {
   const { snapshot, session, refresh, connection, error: fleetError, flashIds, flashTone } = useFleet();
 
-  const [origin, setOrigin] = useState('Bengaluru');
-  const [destination, setDestination] = useState('Chennai');
+  const [origin, setOrigin] = useState('');
+  const [destination, setDestination] = useState('');
   const [weight, setWeight] = useState('1.0');
   const [cargoName, setCargoName] = useState('ABC Electronics');
   const [deadline, setDeadline] = useState('');
@@ -262,8 +255,7 @@ export function Business() {
             <div>
               <h1 className="text-xl font-semibold tracking-tight text-ink-50">Ship a load</h1>
               <p className="mt-0.5 text-xs text-ink-400">
-                Reserve spare capacity already running on the Bengaluru → Chennai corridor, dropping at
-                any stop along the way — or split a big load across several trucks.
+                Find available transport capacity for routes across India — or split a big load across several trucks.
               </p>
             </div>
             <div className="flex items-center gap-2 rounded-md border border-base-600 bg-base-850 px-3 py-1.5 text-2xs text-ink-400">
@@ -304,18 +296,10 @@ export function Business() {
               >
                 <form onSubmit={findCapacity} className="grid gap-3 sm:grid-cols-4">
                   <Field label="Origin">
-                    <select className="field" value={origin} onChange={(e) => setOrigin(e.target.value)}>
-                      {CORRIDOR_STOPS.map((s) => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
-                    </select>
+                    <input className="field" list="fleetgrid-indian-locations" value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="e.g. Bengaluru, Mumbai, Delhi" autoComplete="off" />
                   </Field>
                   <Field label="Destination">
-                    <select className="field" value={destination} onChange={(e) => setDestination(e.target.value)}>
-                      {CORRIDOR_STOPS.map((s) => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
-                    </select>
+                    <input className="field" list="fleetgrid-indian-locations" value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="e.g. Chennai, Pune, Kolkata" autoComplete="off" />
                   </Field>
                   <Field label="Weight (tonnes)">
                     <input
@@ -331,10 +315,11 @@ export function Business() {
                     </button>
                   </div>
                 </form>
+                <datalist id="fleetgrid-indian-locations">
+                  {['Ahmedabad','Bengaluru','Bhopal','Bhubaneswar','Chandigarh','Chennai','Coimbatore','Delhi','Guwahati','Hyderabad','Indore','Jaipur','Kanpur','Kochi','Kolkata','Lucknow','Mumbai','Mysuru','Nagpur','Nellore','Patna','Pune','Surat','Thiruvananthapuram','Visakhapatnam'].map((city) => <option key={city} value={city} />)}
+                </datalist>
                 <p className="mt-2 text-[10px] text-ink-500">
-                  Any stop on the corridor can be your drop-off. A truck running the full
-                  Bengaluru → Chennai lane still passes Hosur, so half-route loads are matched
-                  to passing trucks as well as to trucks booked for that leg.
+                  Enter any city, town, district or supported address in India. Suggestions are examples; custom locations are accepted. Capacity matching uses registered truck routes and does not assume an unverified intermediate stop.
                 </p>
 
                 {error && (
@@ -407,7 +392,7 @@ export function Business() {
                           ? `${options.single.length} truck${options.single.length === 1 ? '' : 's'} can take all ${options.request.weightT}T`
                           : `${matches.length} truck${matches.length === 1 ? '' : 's'} can take part of it`}
                       </span>
-                      <span className="text-[10px] text-ink-500">Dynamic corridor rates and real-time ETAs</span>
+                      <span className="text-[10px] text-ink-500">Route-based capacity and estimated ETAs</span>
                     </div>
 
                     {matches.length === 0 ? (
