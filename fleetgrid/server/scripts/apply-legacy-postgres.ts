@@ -36,6 +36,13 @@ async function tableExists(client: PoolClient, name: string): Promise<boolean> {
  * - Quarantined rows remain untouched in their source tables and are counted only.
  */
 async function main(): Promise<void> {
+  // A fresh production database has no legacy relational tables to import. Allow the
+  // operator to explicitly bypass this one-time migration during a clean cutover.
+  if (process.env.FLEETGRID_SKIP_LEGACY_IMPORT === 'true') {
+    process.stdout.write('[fleetgrid] legacy import skipped by explicit deployment setting.\\n');
+    return;
+  }
+
   if (process.env.NODE_ENV !== 'production' && process.env.RENDER !== 'true' && !process.env.RENDER_SERVICE_ID) {
     throw new Error('This apply command is restricted to the configured Render production runtime.');
   }
