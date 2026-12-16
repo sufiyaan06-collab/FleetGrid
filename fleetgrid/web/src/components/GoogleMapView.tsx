@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { ROUTE_CORRIDOR } from '../lib/geo';
 import type { Truck } from '../lib/types';
 
 // Alternate Bypass Route for Rerouting System (SH-17 Denkanikottai bypass around Hosur blockade)
@@ -41,7 +40,6 @@ export function GoogleMapView({
   const leafletMapRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const markersRef = useRef<Record<string, L.Marker>>({});
-  const corridorLineRef = useRef<L.Polyline | null>(null);
   const detourLineRef = useRef<L.Polyline | null>(null);
 
   const [activeLayer, setActiveLayer] = useState<MapLayerType>('google-roadmap');
@@ -51,11 +49,11 @@ export function GoogleMapView({
   useEffect(() => {
     if (!mapContainerRef.current || leafletMapRef.current) return;
 
-    // Centered along Bengaluru - Chennai freight corridor
+    // Start with a nationwide India view; real GPS truck markers can be anywhere in the country.
     const map = L.map(mapContainerRef.current, {
-      center: [12.8600, 78.8500],
-      zoom: 8,
-      minZoom: 6,
+      center: [22.5, 79.0],
+      zoom: 5,
+      minZoom: 4,
       maxZoom: 18,
       zoomControl: false,
     });
@@ -64,38 +62,6 @@ export function GoogleMapView({
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
     leafletMapRef.current = map;
-
-    // 1. Draw Freight Corridor Polyline (Cyan Glow)
-    const corridorLatLngs: [number, number][] = ROUTE_CORRIDOR.map((wp) => [wp.lat, wp.lng]);
-    const corridorPolyline = L.polyline(corridorLatLngs, {
-      color: '#38bdf8',
-      weight: 4.5,
-      opacity: 0.85,
-      lineCap: 'round',
-      lineJoin: 'round',
-    }).addTo(map);
-    corridorLineRef.current = corridorPolyline;
-
-    // 2. Add Waypoint City Markers
-    ROUTE_CORRIDOR.forEach((wp) => {
-      const isMajor = ['Bengaluru', 'Hosur', 'Krishnagiri', 'Ambur', 'Vellore', 'Sriperumbudur', 'Chennai'].includes(wp.city);
-      if (isMajor) {
-        const wpIcon = L.divIcon({
-          className: 'custom-wp-icon',
-          html: `
-            <div style="display: flex; flex-direction: column; align-items: center; pointer-events: none;">
-              <div style="width: 10px; height: 10px; border-radius: 50%; background: #38bdf8; border: 2px solid #ffffff; box-shadow: 0 0 10px rgba(56,189,248,0.8);"></div>
-              <div style="margin-top: 4px; font-family: monospace; font-size: 10px; font-weight: 700; color: #f8fafc; background: rgba(15,23,42,0.85); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.15); white-space: nowrap;">
-                ${wp.city}
-              </div>
-            </div>
-          `,
-          iconSize: [60, 32],
-          iconAnchor: [30, 5],
-        });
-        L.marker([wp.lat, wp.lng], { icon: wpIcon, interactive: false }).addTo(map);
-      }
-    });
 
     setMapInitialized(true);
 
@@ -137,9 +103,9 @@ export function GoogleMapView({
     tileLayerRef.current = tileLayer;
   }, [activeLayer, mapInitialized]);
 
-  // Render or toggle Detour / Reroute Corridor Polyline
-  const hasIncidentTruck = trucks.some((t) => t.status === 'INCIDENT');
-  const shouldShowDetour = showRerouteDetour || hasIncidentTruck;
+  // Draw a detour only when an explicit, verified reroute is supplied by the caller.
+  // An SOS status alone must never imply that a detour has been planned or activated.
+  const shouldShowDetour = showRerouteDetour;
 
   useEffect(() => {
     if (!leafletMapRef.current) return;
@@ -275,7 +241,7 @@ export function GoogleMapView({
           </div>
           <div style="font-size: 11px; line-height: 1.5; color: #334155;">
             <div><strong>Plate:</strong> ${truck.registrationNo}</div>
-            <div><strong>Corridor:</strong> ${truck.origin} &rarr; ${truck.destination}</div>
+            <div><strong>Corridor:</strong> ${truck.origin ?? 'Not recorded'} &rarr; ${truck.destination ?? 'Not recorded'}</div>
             <div><strong>Speed:</strong> ${speed} km/h (Heading ${heading}&deg;)</div>
             <div><strong>GPS:</strong> ${truck.lat.toFixed(4)}, ${truck.lng.toFixed(4)}</div>
             <div><strong>Available Capacity:</strong> ${truck.availableT}T / ${truck.capacityT}T</div>
@@ -327,10 +293,12 @@ export function GoogleMapView({
     }
   }, [selectedTruckId, trucks]);
 
-  const fitCorridor = () => {
+  const fitIndia = () => {
     if (!leafletMapRef.current) return;
-    leafletMapRef.current.setView([12.8600, 78.8500], 8, { animate: true });
+    leafletMapRef.current.setView([22.5, 79.0], 5, { animate: true });
   };
+
+  const hasIncidentTruck = trucks.some((truck) => truck.status === 'INCIDENT');
 
   const focusIncidentTruck = () => {
     const inc = trucks.find((t) => t.status === 'INCIDENT');
@@ -387,13 +355,13 @@ export function GoogleMapView({
           </button>
         </div>
 
-        {/* Corridor Reset Button */}
+        {/* Nationwide map reset */}
         <button
           type="button"
-          onClick={fitCorridor}
+          onClick={fitIndia}
           className="rounded-lg border border-base-600 bg-base-900/90 px-3 py-1.5 text-2xs font-semibold uppercase tracking-wider text-ink-200 shadow-lg backdrop-blur-md hover:bg-base-800 hover:text-ink-50 cursor-pointer"
         >
-          Corridor View
+          India Overview
         </button>
 
         {/* SOS Alert Quick-Zoom Button */}
@@ -416,7 +384,7 @@ export function GoogleMapView({
           <span className="relative inline-flex h-2 w-2 rounded-full bg-healthy" />
         </span>
         <span className="font-mono text-[10px] text-ink-300">
-          Google Maps Live Engine &bull; {trucks.length} Trucks Monitored
+          Fleet coordinate view &bull; {trucks.length} Trucks Shown
         </span>
         {shouldShowDetour && (
           <span className="ml-1 rounded bg-warn/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-warn border border-warn/40">
