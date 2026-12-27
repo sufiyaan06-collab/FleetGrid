@@ -105,8 +105,9 @@ async function main(): Promise<void> {
 
   // Explicitly configured primary administrator promotion. The email must already
   // belong to a verified credential account; never create credentials or guess an identity.
+  const skipPrimaryAdminPromotion = process.env.FLEETGRID_SKIP_PRIMARY_ADMIN_PROMOTION === 'true';
   const primaryAdminEmail = process.env.FLEETGRID_PRIMARY_ADMIN_EMAIL?.trim().toLowerCase();
-  if (primaryAdminEmail) {
+  if (primaryAdminEmail && !skipPrimaryAdminPromotion) {
     const accounts = await db.authAccounts.find((account) => account.email.toLowerCase() === primaryAdminEmail && Boolean(account.emailVerifiedAt));
     if (accounts.length !== 1 || !accounts[0]) {
       throw new Error('[fleetgrid] primary admin promotion requires exactly one existing verified auth account.');
