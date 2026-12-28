@@ -130,7 +130,7 @@ export interface DepartResult {
   shipments: Shipment[];
 }
 
-export async function departTruck(truckId: string, actorId?: string | null): Promise<DepartResult> {
+export async function departTruck(truckId: string, actorId?: string | null, actorType: 'DRIVER' | 'OPERATOR' = 'DRIVER'): Promise<DepartResult> {
   return runExclusive(async () => {
     const truck = await getTruck(truckId);
 
@@ -192,7 +192,7 @@ export async function departTruck(truckId: string, actorId?: string | null): Pro
         shipmentId: updated.id,
         truckId: updatedTruck.id,
         payload: { from: shipment.status, to: 'IN_TRANSIT' },
-        actorType: 'DRIVER',
+        actorType,
         actorId: actorId ?? truck.driverId,
       });
       hub.broadcast('shipment.updated', updated);
@@ -221,6 +221,8 @@ export async function updateTruckLocation(
     const updated = await db.trucks.update(truck.id, {
       lat: round(lat, 6),
       lng: round(lng, 6),
+      lastLocationUpdate: nowIso(),
+      locationStatus: 'LIVE',
       ...(speedKmph !== undefined ? { speedKmph: round(speedKmph, 1) } : {}),
       ...(heading !== undefined ? { heading: Math.round(heading) } : {}),
     });
