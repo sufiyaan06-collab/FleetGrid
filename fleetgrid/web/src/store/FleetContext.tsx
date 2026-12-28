@@ -149,8 +149,9 @@ export function FleetProvider({ children }: { children: ReactNode }) {
     const handleAuthExpired = () => {
       setSession(null);
       setSnapshot(EMPTY_SNAPSHOT);
+      setModeState('LOGIN');
       setError('Your sign-in session has expired. Sign in again to continue.');
-      try { window.localStorage.setItem(MODE_STORAGE_KEY, mode ?? 'BUSINESS'); } catch { /* private mode */ }
+      try { window.localStorage.setItem(MODE_STORAGE_KEY, 'LOGIN'); } catch { /* private mode */ }
     };
     window.addEventListener('fleetgrid:auth-expired', handleAuthExpired);
     return () => window.removeEventListener('fleetgrid:auth-expired', handleAuthExpired);
