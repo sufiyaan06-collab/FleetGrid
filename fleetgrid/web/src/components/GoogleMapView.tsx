@@ -377,8 +377,8 @@ export function GoogleMapView({
         )}
       </div>
 
-      {/* Floating Status Badge (Bottom Left) */}
-      <div className="absolute bottom-3 left-3 z-[1000] flex items-center gap-2 rounded-md border border-base-700 bg-base-950/85 px-3 py-1.5 backdrop-blur-md">
+      {/* Floating Status Badge: below the top toolbar, clear of the selected-truck HUD. */}
+      <div className="absolute left-3 top-20 z-[1000] flex items-center gap-2 rounded-md border border-base-700 bg-base-950/90 px-3 py-1.5 shadow-lg backdrop-blur-md">
         <span className="relative flex h-2 w-2">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-healthy opacity-75" />
           <span className="relative inline-flex h-2 w-2 rounded-full bg-healthy" />
