@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { flashClassFor } from '../lib/flash';
 import { useFleet } from '../store/FleetContext';
 import { AppHeader } from '../components/AppHeader';
@@ -25,6 +25,16 @@ export function ControlTower() {
   const [feedTab, setFeedTab] = useState<'agent' | 'all'>('all');
   const [mapMode, setMapMode] = useState<'google' | 'schematic'>('google');
   const [selectedTruckId, setSelectedTruckId] = useState<string | null>(null);
+
+  // GPS updates arrive from driver phones independently of this browser. Poll the
+  // authoritative snapshot as a fallback so the map stays current even if a
+  // WebSocket event is missed or the laptop reconnects after sleeping.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh();
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [refresh]);
 
   const { trucks, shipments, incidents, events, users } = snapshot;
   const operatorId = useMemo(() => {
