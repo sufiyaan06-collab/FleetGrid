@@ -221,6 +221,8 @@ export async function updateTruckLocation(
     const updated = await db.trucks.update(truck.id, {
       lat: round(lat, 6),
       lng: round(lng, 6),
+      lastLocationUpdate: nowIso(),
+      locationStatus: 'LIVE',
       ...(speedKmph !== undefined ? { speedKmph: round(speedKmph, 1) } : {}),
       ...(heading !== undefined ? { heading: Math.round(heading) } : {}),
     });
