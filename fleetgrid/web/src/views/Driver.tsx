@@ -86,6 +86,16 @@ export function Driver() {
   const [gpsMessage, setGpsMessage] = useState('Location sharing is off.');
   const lastGpsSentAt = useRef(0);
 
+  // Remember the driver's explicit opt-in across refreshes on this device.
+  // The browser still enforces its own location permission on every watch.
+  const gpsPreferenceKey = session?.user.id ? `fleetgrid:gps-sharing:${session.user.id}` : null;
+  useEffect(() => {
+    if (!gpsPreferenceKey || session?.user.role !== 'DRIVER') return;
+    try {
+      if (window.localStorage.getItem(gpsPreferenceKey) === 'enabled') setGpsSharing(true);
+    } catch { /* storage may be unavailable in private browsing */ }
+  }, [gpsPreferenceKey, session?.user.role]);
+
   const [incidentType, setIncidentType] = useState<IncidentType>('TRUCK_BREAKDOWN');
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('Engine failure / truck unable to continue');
@@ -122,13 +132,15 @@ export function Driver() {
   useEffect(() => {
     if (!gpsSharing || session?.user.role !== 'DRIVER') return;
     if (!truckId) {
-      setGpsMessage('No truck is assigned to your driver account yet.');
+      setGpsMessage('No truck is assigned to your driver account yet. Ask your fleet administrator to assign one.');
       setGpsSharing(false);
+      try { if (gpsPreferenceKey) window.localStorage.removeItem(gpsPreferenceKey); } catch { /* storage unavailable */ }
       return;
     }
     if (!('geolocation' in navigator)) {
       setGpsMessage('This device or browser does not support GPS location.');
       setGpsSharing(false);
+      try { if (gpsPreferenceKey) window.localStorage.removeItem(gpsPreferenceKey); } catch { /* storage unavailable */ }
       return;
     }
 
@@ -160,6 +172,7 @@ export function Driver() {
             ? 'Your device GPS location is currently unavailable.'
             : 'GPS request timed out. Keep location services enabled and try again.');
         setGpsSharing(false);
+        try { if (gpsPreferenceKey) window.localStorage.removeItem(gpsPreferenceKey); } catch { /* storage unavailable */ }
       },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
     );
@@ -168,7 +181,7 @@ export function Driver() {
       active = false;
       navigator.geolocation.clearWatch(watchId);
     };
-  }, [gpsSharing, session?.user.role, truckId]);
+  }, [gpsSharing, gpsPreferenceKey, session?.user.role, truckId]);
 
   const pending = queue?.pending ?? [];
   const accepted = queue?.accepted ?? [];
@@ -436,9 +449,11 @@ export function Driver() {
                     onClick={() => {
                       if (gpsSharing) {
                         setGpsSharing(false);
+                        try { if (gpsPreferenceKey) window.localStorage.removeItem(gpsPreferenceKey); } catch { /* storage unavailable */ }
                         setGpsMessage('Location sharing stopped.');
                       } else {
                         lastGpsSentAt.current = 0;
+                        try { if (gpsPreferenceKey) window.localStorage.setItem(gpsPreferenceKey, 'enabled'); } catch { /* storage unavailable */ }
                         setGpsSharing(true);
                       }
                     }}
