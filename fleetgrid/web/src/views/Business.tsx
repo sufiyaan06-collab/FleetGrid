@@ -18,7 +18,7 @@ type Step = 'SEARCH' | 'SELECTED' | 'CONFIRMED';
  * Find compatible spare capacity, reserve it, and watch the shipment move.
  */
 export function Business() {
-  const { snapshot, session, refresh, connection, error: fleetError, flashIds, flashTone } = useFleet();
+  const { snapshot, session, refresh, connection, error: fleetError, flashIds, flashTone, setMode } = useFleet();
 
   const [origin, setOrigin] = useState('');
   const [destination, setDestination] = useState('');
@@ -266,8 +266,9 @@ export function Business() {
           </header>
 
           {fleetError && (
-            <div className="rounded-md border border-danger/40 bg-danger/10 px-3.5 py-2.5 text-xs text-danger">
-              {fleetError}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger/40 bg-danger/10 px-3.5 py-2.5 text-xs text-danger">
+              <span>{fleetError}</span>
+              <button type="button" onClick={() => void setMode('LOGIN')} className="rounded border border-danger/50 px-3 py-1.5 font-semibold hover:bg-danger/15">Sign in</button>
             </div>
           )}
 
