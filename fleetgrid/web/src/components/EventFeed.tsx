@@ -46,7 +46,11 @@ export function EventFeed({ events, limit = 40, filter = 'all', emptyHint }: Eve
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-2">
               <span className="truncate text-xs font-medium text-ink-100">
-                {humanizeEventType(event.eventType)}
+                {event.eventType === 'shipment.delivered'
+                  ? 'Shipment delivery confirmed'
+                  : event.eventType === 'truck.delivered'
+                    ? 'Truck completed delivery route'
+                    : humanizeEventType(event.eventType)}
               </span>
               <span className="tabular shrink-0 font-mono text-[10px] text-ink-500">
                 {formatTime(event.timestamp)}
