@@ -146,6 +146,17 @@ export function FleetProvider({ children }: { children: ReactNode }) {
   const connection = useRealtime({ onMessage: handleMessage, onOpen: () => void refresh() });
 
   useEffect(() => {
+    const handleAuthExpired = () => {
+      setSession(null);
+      setSnapshot(EMPTY_SNAPSHOT);
+      setError('Your sign-in session has expired. Sign in again to continue.');
+      try { window.localStorage.setItem(MODE_STORAGE_KEY, mode ?? 'BUSINESS'); } catch { /* private mode */ }
+    };
+    window.addEventListener('fleetgrid:auth-expired', handleAuthExpired);
+    return () => window.removeEventListener('fleetgrid:auth-expired', handleAuthExpired);
+  }, [mode]);
+
+  useEffect(() => {
     let active = true;
     // Preserve the verification-link route while restoring an absent session.
     // The Login screen consumes the query token only after explicit user action.
