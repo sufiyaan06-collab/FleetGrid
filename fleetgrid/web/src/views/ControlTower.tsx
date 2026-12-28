@@ -36,7 +36,7 @@ export function ControlTower() {
     return () => window.clearInterval(timer);
   }, [refresh]);
 
-  const { trucks, shipments, incidents, events, users } = snapshot;
+  const { trucks, shipments, incidents, events, users, drivers } = snapshot;
   const operatorId = useMemo(() => {
     const operator = users.find((u) => u.role === 'OPERATOR') ?? users.find((u) => u.role === 'CONTROL_TOWER');
     return session?.user.id ?? operator?.id ?? '';
@@ -171,7 +171,8 @@ export function ControlTower() {
             </div>
           )}
 
-          <div className="panel grid grid-cols-2 divide-x divide-base-600 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="panel grid grid-cols-2 divide-x divide-base-600 sm:grid-cols-3 lg:grid-cols-7">
+            <Metric label="Registered Drivers" value={drivers.length} hint="Verified driver accounts" />
             <Metric label="Available" value={counts.available} tone="healthy" hint={`${counts.spareT}T spare network-wide`} onClick={() => setFilter('AVAILABLE')} active={filter === 'AVAILABLE'} />
             <Metric label="In Transit" value={counts.inTransit} tone="accent" onClick={() => setFilter('IN_TRANSIT')} active={filter === 'IN_TRANSIT'} />
             <Metric label="Incident" value={counts.incident} tone="danger" onClick={() => setFilter('INCIDENT')} active={filter === 'INCIDENT'} />
@@ -239,6 +240,38 @@ export function ControlTower() {
                       flashTone={flashTone}
                       onSelectTruck={setSelectedTruckId}
                     />
+                  )}
+                </div>
+              </Panel>
+
+              <Panel
+                eyebrow="Verified Accounts"
+                title="Registered Drivers"
+                bodyClassName="p-0"
+                className="min-h-[150px]"
+                actions={<span className="text-2xs text-ink-500">{drivers.length} registered</span>}
+              >
+                <div className="divide-y divide-base-700">
+                  {drivers.map((driver) => {
+                    const user = users.find((item) => item.id === driver.userId);
+                    const organization = snapshot.organizations.find((item) => item.id === driver.organizationId);
+                    return (
+                      <div key={driver.id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3">
+                        <div>
+                          <div className="text-xs font-semibold text-ink-100">{user?.name ?? driver.name}</div>
+                          <div className="mt-0.5 text-[10px] text-ink-500">{organization?.name ?? 'Fleet operator'} · {driver.phone ?? 'Contact not provided'}</div>
+                        </div>
+                        <div className="text-right">
+                          <StatusPill status={driver.status} tone={driver.status === 'AVAILABLE' ? 'healthy' : 'neutral'} />
+                          <div className="mt-1 text-[10px] text-ink-500">{driver.assignedTruckId ? `Truck ${driver.assignedTruckId}` : 'No truck assigned'}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {drivers.length === 0 && (
+                    <div className="px-3.5 py-6 text-center text-2xs text-ink-500">
+                      No verified driver accounts are currently registered.
+                    </div>
                   )}
                 </div>
               </Panel>
