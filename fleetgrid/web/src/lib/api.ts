@@ -56,6 +56,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   if (!res.ok) {
+    // Protected API calls that return 401 mean the browser's login session has expired.
+    // Notify the app so it can show a direct sign-in action instead of leaving a stale portal open.
+    if (res.status === 401 && !path.startsWith('/auth/')) {
+      window.dispatchEvent(new CustomEvent('fleetgrid:auth-expired'));
+    }
     const error = (body as { error?: { code?: string; message?: string; details?: unknown } } | null)?.error;
     throw new ApiError(
       res.status,
