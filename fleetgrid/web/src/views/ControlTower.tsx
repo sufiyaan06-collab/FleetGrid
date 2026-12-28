@@ -19,7 +19,7 @@ type FleetFilter = 'ALL' | 'AVAILABLE' | 'IN_TRANSIT' | 'INCIDENT' | 'RECOVERY';
  * Every value is read from the server snapshot; nothing is simulated client-side.
  */
 export function ControlTower() {
-  const { snapshot, refresh, session, error, connection, lastEvent, flashIds, flashTone, loading } = useFleet();
+  const { snapshot, refresh, session, error, connection, lastEvent, flashIds, flashTone, loading, setMode } = useFleet();
   const [filter, setFilter] = useState<FleetFilter>('ALL');
   const [syncing, setSyncing] = useState(false);
   const [feedTab, setFeedTab] = useState<'agent' | 'all'>('all');
@@ -149,9 +149,9 @@ export function ControlTower() {
           )}
 
           {error && (
-            <div className="rounded-md border border-danger/40 bg-danger/10 px-3.5 py-2.5 text-xs text-danger">
-              <span className="font-semibold">Server unreachable. </span>
-              {error}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger/40 bg-danger/10 px-3.5 py-2.5 text-xs text-danger">
+              <span><span className="font-semibold">Connection / session issue. </span>{error}</span>
+              <button type="button" onClick={() => void setMode('LOGIN')} className="rounded border border-danger/50 px-3 py-1.5 font-semibold hover:bg-danger/15">Sign in</button>
             </div>
           )}
 
