@@ -343,7 +343,7 @@ export function ControlTower() {
 
               <Panel eyebrow="Payment & Proof" title="Escrow Ledger" bodyClassName="p-3.5">
                 <Placeholder className="mb-2.5">
-                  Dodo Payments escrow gateway connects authoritative carrier settlement, verifiable SHA-256 audit ledgers, and live transaction reconciliation.
+                  Live payment gateway is not connected. This ledger shows FleetGrid demo-only payment records; no funds are collected, held, or released.
                 </Placeholder>
                 <div className="flex flex-wrap items-center gap-2">
                   {snapshot.payments.slice(-3).map((p) => (
